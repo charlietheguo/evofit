@@ -4,7 +4,8 @@ import { RegisterCompanionGrid } from "../companion/CompanionPicker";
 import { isStarterCompanion } from "../companion/catalog";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nProvider";
-import { findUserByDisplayName } from "../lib/storage";
+import { isValidEmailAddress } from "../lib/emailValidation";
+import { findUserByDisplayName, findUserByEmail } from "../lib/storage";
 import type { CompanionId } from "../types";
 
 export default function LoginRegister() {
@@ -35,7 +36,20 @@ export default function LoginRegister() {
         setError(t("companion.registerRequired"));
         return;
       }
-      register(trimmed, email.trim() || null, registerCompanion);
+      const em = email.trim();
+      if (!em) {
+        setError(t("error.emailRequired"));
+        return;
+      }
+      if (!isValidEmailAddress(em)) {
+        setError(t("error.emailInvalid"));
+        return;
+      }
+      if (findUserByEmail(em)) {
+        setError(t("error.emailTaken"));
+        return;
+      }
+      register(trimmed, em, registerCompanion);
       return;
     }
     const res = login(trimmed);
@@ -52,7 +66,7 @@ export default function LoginRegister() {
         <span className="badge">{t("login.badge")}</span>
       </div>
       <p style={{ marginTop: -8, marginBottom: 12 }}>
-        <Link to="/">{t("login.backLanding")}</Link>
+        <Link to="/">{t("nav.backHome")}</Link>
       </p>
 
       <div className="card">
@@ -95,7 +109,7 @@ export default function LoginRegister() {
           </div>
           {mode === "register" ? (
             <div className="field">
-              <label htmlFor="em">{t("login.emailOptional")}</label>
+              <label htmlFor="em">{t("login.emailRequired")}</label>
               <input
                 id="em"
                 name="email"
@@ -114,9 +128,11 @@ export default function LoginRegister() {
             {mode === "register" ? t("login.submitRegister") : t("login.submitLogin")}
           </button>
         </form>
-        <p className="subtle" style={{ marginTop: 14, marginBottom: 0 }}>
-          {mode === "register" ? t("login.footerRegister") : t("login.footerLogin")}
-        </p>
+        {mode === "login" ? (
+          <p className="subtle" style={{ marginTop: 14, marginBottom: 0 }}>
+            {t("login.footerLogin")}
+          </p>
+        ) : null}
       </div>
     </div>
   );

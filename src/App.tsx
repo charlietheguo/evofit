@@ -10,7 +10,6 @@ import CalendarPage from "./pages/CalendarPage";
 import CompanionSimTest from "./pages/CompanionSimTest";
 import WeeklyReport from "./pages/WeeklyReport";
 import Trends from "./pages/Trends";
-import Templates from "./pages/Templates";
 import CheckIn from "./pages/CheckIn";
 import Result from "./pages/Result";
 import CompanionGrowth from "./pages/CompanionGrowth";
@@ -34,7 +33,6 @@ export default function App() {
           <Route path="/account" element={<Account />} />
           <Route path="/weekly" element={<WeeklyReport />} />
           <Route path="/trends" element={<Trends />} />
-          <Route path="/templates" element={<Templates />} />
           <Route path="/checkin" element={<CheckIn />} />
           <Route path="/result" element={<Result />} />
           <Route path="/growth" element={<CompanionGrowth />} />

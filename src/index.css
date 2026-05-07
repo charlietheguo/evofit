@@ -10,7 +10,9 @@
   --danger: #f07178;
   --radius: 14px;
   --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-  font-family: "DM Sans", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-calendar: "Rajdhani", "Inter", system-ui, sans-serif;
+  font-family: var(--font-ui);
 }
 
 *,
@@ -304,6 +306,20 @@ textarea {
     padding: 12px 0;
     font-size: 0.62rem;
   }
+
+  .calendar-cell__day {
+    font-size: 0.92rem;
+  }
+
+  .calendar-cell--checked .calendar-cell__day {
+    font-size: 0.98rem;
+  }
+}
+
+@media (max-width: 380px) and (prefers-reduced-motion: no-preference) {
+  .calendar-cell--today {
+    transform: scale(1.04);
+  }
 }
 
 .bottom-nav__link.is-active {
@@ -420,6 +436,23 @@ textarea {
   color: var(--muted);
   margin-top: 4px;
   line-height: 1.45;
+}
+
+.rank-row__remove {
+  display: inline-flex;
+  width: auto;
+  flex-shrink: 0;
+  align-self: center;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  padding: 6px 10px;
+  color: var(--danger);
+  border-color: rgba(240, 113, 120, 0.35);
+}
+
+.rank-row__remove:hover {
+  color: #fff;
+  background: rgba(240, 113, 120, 0.18);
 }
 
 .pill {
@@ -562,6 +595,10 @@ textarea {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin-bottom: 8px;
+}
+
+.trend-block__insight {
+  color: rgba(175, 225, 215, 0.92);
 }
 
 .trend-line-wrap {
@@ -1336,68 +1373,88 @@ textarea {
 /* —— Check-in calendar —— */
 .calendar-card {
   padding-bottom: 14px;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .calendar-toolbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
+  width: 100%;
+  max-width: 100%;
 }
 
 .calendar-toolbar__btn {
-  flex: 0 0 auto;
+  width: auto;
   min-width: 44px;
+  max-width: 100%;
   padding: 8px 10px;
   font-size: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .calendar-toolbar__title {
-  flex: 1;
+  min-width: 0;
   text-align: center;
   font-weight: 650;
   font-size: 0.98rem;
   color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .calendar-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .calendar-weekdays__cell {
   text-align: center;
-  font-size: 0.68rem;
-  font-weight: 650;
+  font-size: 0.65rem;
+  font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
+  font-family: var(--font-ui);
 }
 
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 5px;
+  gap: 7px;
+  align-items: stretch;
 }
 
+/* Discipline progress / achievement-style day cards */
 .calendar-cell {
   position: relative;
   aspect-ratio: 1;
-  min-height: 38px;
-  border-radius: 10px;
+  min-height: 42px;
+  border-radius: 12px;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
+  padding: 5px 3px;
   border: 1px solid var(--border);
-  background: rgba(0, 0, 0, 0.12);
-}
-
-.calendar-cell:not(.calendar-cell--pad) {
-  flex-direction: column;
-  gap: 1px;
-  padding: 2px 0;
+  background: rgba(0, 0, 0, 0.22);
+  font-family: var(--font-calendar);
+  text-align: center;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease,
+    opacity 0.18s ease,
+    background 0.18s ease;
 }
 
 .calendar-cell--pad {
@@ -1407,57 +1464,209 @@ textarea {
   pointer-events: none;
 }
 
-.calendar-cell__num {
-  font-size: 0.82rem;
-  font-weight: 650;
-  color: var(--text);
-  line-height: 1;
-}
-
-.calendar-cell__score {
-  font-size: 0.62rem;
+.calendar-cell__day {
+  font-size: 1rem;
   font-weight: 800;
-  color: var(--accent);
   line-height: 1;
+  letter-spacing: 0.04em;
+  color: rgba(232, 240, 248, 0.92);
 }
 
+.calendar-cell__xp {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+}
+
+/* Completed — win: teal trophy shell + tier-scaled gold halo on card */
 .calendar-cell--checked {
-  background: rgba(61, 214, 195, 0.22);
-  border-color: rgba(61, 214, 195, 0.55);
+  background: radial-gradient(128% 98% at 50% 0%, rgba(72, 230, 210, 0.48), rgba(61, 214, 195, 0.16) 44%, rgba(6, 12, 18, 0.9) 100%);
+  border-color: rgba(72, 235, 215, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 28px rgba(61, 214, 195, 0.42),
+    0 0 1px rgba(61, 214, 195, 0.55);
 }
 
-.calendar-cell--checked .calendar-cell__num {
-  color: var(--accent);
+.calendar-cell--checked[data-xp-tier="low"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 28px rgba(61, 214, 195, 0.42),
+    0 0 20px rgba(255, 190, 95, 0.14);
 }
 
+.calendar-cell--checked[data-xp-tier="mid"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 28px rgba(61, 214, 195, 0.42),
+    0 0 26px rgba(255, 210, 110, 0.22);
+}
+
+.calendar-cell--checked[data-xp-tier="high"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 30px rgba(61, 214, 195, 0.48),
+    0 0 34px rgba(255, 225, 130, 0.32);
+}
+
+.calendar-cell--checked[data-xp-tier="very-high"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 0 32px rgba(61, 214, 195, 0.52),
+    0 0 42px rgba(255, 235, 150, 0.42),
+    0 0 64px rgba(255, 200, 90, 0.22);
+}
+
+.calendar-cell--checked .calendar-cell__day {
+  color: #f8feff;
+  font-size: 1.06rem;
+  font-weight: 800;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.38),
+    0 0 18px rgba(61, 214, 195, 0.5);
+}
+
+/* +XP reward line — gold glow scales up with score tier (showing up = loot) */
+.calendar-cell--checked .calendar-cell__xp--low {
+  color: #d4a85a;
+  filter: drop-shadow(0 0 3px rgba(255, 175, 85, 0.45));
+  text-shadow:
+    0 0 8px rgba(255, 175, 90, 0.45),
+    0 0 14px rgba(255, 160, 70, 0.25);
+}
+
+.calendar-cell--checked .calendar-cell__xp--mid {
+  color: #ffd45c;
+  filter: drop-shadow(0 0 6px rgba(255, 210, 100, 0.65));
+  text-shadow:
+    0 0 10px rgba(255, 210, 115, 0.58),
+    0 0 22px rgba(255, 185, 80, 0.35);
+}
+
+.calendar-cell--checked .calendar-cell__xp--high {
+  color: #ffe566;
+  filter: drop-shadow(0 0 9px rgba(255, 230, 130, 0.85));
+  text-shadow:
+    0 0 12px rgba(255, 230, 140, 0.72),
+    0 0 28px rgba(255, 200, 90, 0.48);
+}
+
+.calendar-cell--checked .calendar-cell__xp--very-high {
+  color: #fff6d0;
+  filter:
+    drop-shadow(0 0 12px rgba(255, 250, 210, 0.95)) drop-shadow(0 0 22px rgba(255, 210, 100, 0.75))
+    drop-shadow(0 0 36px rgba(255, 170, 60, 0.45));
+  text-shadow:
+    0 0 14px rgba(255, 252, 220, 0.9),
+    0 0 28px rgba(255, 215, 120, 0.65),
+    0 0 44px rgba(255, 160, 70, 0.4);
+}
+
+/* Today — mission focus */
+.calendar-cell--today {
+  z-index: 2;
+  transform: scale(1.07);
+  border-width: 2px;
+  border-color: rgba(90, 245, 220, 0.95);
+  box-shadow:
+    0 0 0 1px rgba(61, 214, 195, 0.38),
+    0 0 28px rgba(61, 214, 195, 0.58),
+    0 0 52px rgba(61, 214, 195, 0.32);
+}
+
+.calendar-cell--today.calendar-cell--checked {
+  background: radial-gradient(132% 100% at 50% 0%, rgba(95, 250, 225, 0.55), rgba(61, 214, 195, 0.22) 40%, rgba(4, 10, 14, 0.92) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 0 0 2px rgba(95, 250, 225, 0.7),
+    0 0 36px rgba(61, 214, 195, 0.68),
+    0 0 60px rgba(61, 214, 195, 0.34);
+}
+
+.calendar-cell--today.calendar-cell--checked[data-xp-tier="low"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 0 0 2px rgba(95, 250, 225, 0.7),
+    0 0 36px rgba(61, 214, 195, 0.68),
+    0 0 28px rgba(255, 200, 100, 0.2);
+}
+
+.calendar-cell--today.calendar-cell--checked[data-xp-tier="mid"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 0 0 2px rgba(95, 250, 225, 0.7),
+    0 0 38px rgba(61, 214, 195, 0.7),
+    0 0 36px rgba(255, 220, 120, 0.3);
+}
+
+.calendar-cell--today.calendar-cell--checked[data-xp-tier="high"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 0 0 2px rgba(95, 250, 225, 0.72),
+    0 0 40px rgba(61, 214, 195, 0.72),
+    0 0 44px rgba(255, 230, 140, 0.38);
+}
+
+.calendar-cell--today.calendar-cell--checked[data-xp-tier="very-high"] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 2px rgba(95, 250, 225, 0.75),
+    0 0 44px rgba(61, 214, 195, 0.78),
+    0 0 52px rgba(255, 240, 160, 0.48),
+    0 0 72px rgba(255, 190, 90, 0.28);
+}
+
+.calendar-cell--today.calendar-cell--missed,
+.calendar-cell--today.calendar-cell--future,
+.calendar-cell--today.calendar-cell--na {
+  border-color: rgba(90, 245, 220, 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-cell--today {
+    transform: none;
+  }
+}
+
+/* Open day since join — neutral “slot to claim”, not shame red */
 .calendar-cell--missed {
   border-style: dashed;
-  border-color: rgba(240, 113, 120, 0.45);
-  background: rgba(240, 113, 120, 0.06);
+  border-color: rgba(95, 120, 140, 0.4);
+  background: rgba(22, 30, 38, 0.55);
 }
 
-.calendar-cell--missed .calendar-cell__num {
-  color: var(--muted);
+.calendar-cell--missed .calendar-cell__day {
+  color: rgba(155, 175, 195, 0.72);
+  font-weight: 700;
+  font-size: 0.92rem;
 }
 
+/* Future — soft opportunity ahead (never “missed”) */
 .calendar-cell--future {
-  opacity: 0.38;
+  opacity: 0.58;
+  border-color: rgba(61, 214, 195, 0.2);
+  background: linear-gradient(168deg, rgba(61, 214, 195, 0.1), rgba(8, 14, 20, 0.35));
+  box-shadow: inset 0 0 0 1px rgba(61, 214, 195, 0.07);
 }
 
-.calendar-cell--future .calendar-cell__num {
-  color: var(--muted);
+.calendar-cell--future .calendar-cell__day {
+  color: rgba(130, 205, 195, 0.62);
+  font-weight: 650;
+  font-size: 0.9rem;
 }
 
+/* Before account — quiet neutral, not a miss */
 .calendar-cell--na {
-  opacity: 0.28;
+  opacity: 0.32;
+  border-color: rgba(48, 58, 70, 0.65);
+  background: rgba(0, 0, 0, 0.12);
 }
 
-.calendar-cell--na .calendar-cell__num {
-  color: var(--muted);
-}
-
-.calendar-cell--today {
-  box-shadow: 0 0 0 2px rgba(61, 214, 195, 0.45);
+.calendar-cell--na .calendar-cell__day {
+  color: rgba(115, 132, 148, 0.48);
+  font-weight: 600;
+  font-size: 0.86rem;
 }
 
 .calendar-legend {
@@ -1469,6 +1678,7 @@ textarea {
   gap: 10px 14px;
   font-size: 0.78rem;
   color: var(--muted);
+  font-family: var(--font-ui);
 }
 
 .calendar-legend li {
@@ -1486,18 +1696,43 @@ textarea {
 }
 
 .calendar-legend__sw--checked {
-  background: rgba(61, 214, 195, 0.28);
-  border-color: rgba(61, 214, 195, 0.55);
+  background: rgba(61, 214, 195, 0.32);
+  border-color: rgba(61, 214, 195, 0.6);
+  box-shadow: 0 0 10px rgba(61, 214, 195, 0.25);
 }
 
 .calendar-legend__sw--missed {
   border-style: dashed;
-  border-color: rgba(240, 113, 120, 0.5);
-  background: rgba(240, 113, 120, 0.08);
+  border-color: rgba(95, 120, 140, 0.45);
+  background: rgba(22, 30, 38, 0.55);
 }
 
 .calendar-legend__sw--future {
-  opacity: 0.35;
+  opacity: 0.75;
+  border-color: rgba(61, 214, 195, 0.28);
+  background: linear-gradient(145deg, rgba(61, 214, 195, 0.14), rgba(0, 0, 0, 0.2));
+  box-shadow: inset 0 0 0 1px rgba(61, 214, 195, 0.08);
+}
+
+.calendar-legend__item--future {
+  color: rgba(130, 200, 190, 0.82);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calendar-legend__sw--future {
+    animation: calendar-future-pulse 2.8s ease-in-out infinite;
+  }
+}
+
+@keyframes calendar-future-pulse {
+  0%,
+  100% {
+    opacity: 0.38;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 
 .calendar-legend__sw--na {

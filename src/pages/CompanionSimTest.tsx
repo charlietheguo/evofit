@@ -11,6 +11,7 @@ import {
   applySimulatedCheckinBurst,
   initialSimCheckinDate,
 } from "../lib/devCompanionSim";
+import { isAdminUser } from "../lib/admin";
 import { todayLocal } from "../lib/dates";
 import type { User } from "../types";
 
@@ -64,7 +65,8 @@ export default function CompanionSimTest() {
     [simUser, nextDate],
   );
 
-  if (!user) return <Navigate to="/" replace />;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (!isAdminUser(user)) return <Navigate to="/home" replace />;
 
   const display = simUser ?? user;
   const metrics = useMemo(() => companionMetricsFromUser(display), [display]);

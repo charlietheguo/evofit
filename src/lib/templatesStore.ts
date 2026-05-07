@@ -81,3 +81,10 @@ export function deleteWorkout(id: string, userId: string) {
   s.workouts = s.workouts.filter((w) => !(w.id === id && w.userId === userId));
   write(s);
 }
+
+export function removeAllTemplatesForUser(userId: string) {
+  const s = read();
+  s.meals = s.meals.filter((m) => m.userId !== userId);
+  s.workouts = s.workouts.filter((w) => w.userId !== userId);
+  write(s);
+}

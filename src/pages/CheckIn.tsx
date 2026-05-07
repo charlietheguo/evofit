@@ -131,6 +131,7 @@ export default function CheckIn() {
       avatar_health: out.user.avatar_health,
       avatar_recovery: out.user.avatar_recovery,
       companion_id: out.user.companion_id,
+      companion_nickname: out.user.companion_nickname,
       growth,
       ai_summary: out.checkin.ai_summary,
     };

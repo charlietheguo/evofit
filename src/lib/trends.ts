@@ -39,7 +39,34 @@ function sleepPoints(s: DailyCheckin["sleep_status"]): number {
   return m[s];
 }
 
-/** Last N check-ins oldest → newest for simple “charts” */
+function clamp100(n: number): number {
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+/** Map ordinal workout load to 0–100 for charts. */
+function workoutTo100(w: DailyCheckin["workout_status"]): number {
+  const raw = workoutPoints(w);
+  return clamp100((raw / 4) * 100);
+}
+
+/** Map nutrition ordinal to 0–100. */
+function nutritionTo100(n: DailyCheckin["nutrition_status"]): number {
+  const raw = nutritionPoints(n);
+  return clamp100((raw / 4) * 100);
+}
+
+/** Map sleep ordinal to 0–100. */
+function sleepTo100(s: DailyCheckin["sleep_status"]): number {
+  const raw = sleepPoints(s);
+  return clamp100((raw / 3) * 100);
+}
+
+/** Streak as habit momentum % toward a 30-day reference (capped at 100). */
+function streakTo100(days: number): number {
+  return clamp100((days / 30) * 100);
+}
+
+/** Last N check-ins, oldest first; all series use 0–100 values for the Y axis. */
 export function buildTrends(checkins: DailyCheckin[], maxPoints = 14): TrendsBundle {
   const sorted = [...checkins].sort((a, b) => a.date.localeCompare(b.date)).slice(-maxPoints);
 
@@ -60,14 +87,14 @@ export function buildTrends(checkins: DailyCheckin[], maxPoints = 14): TrendsBun
       runningStreak = c.date === expected ? runningStreak + 1 : 1;
     }
     prevDate = c.date;
-    streak_progress.push({ date: c.date, value: runningStreak });
+    streak_progress.push({ date: c.date, value: streakTo100(runningStreak) });
   }
 
   return {
-    discipline_scores: sorted.map((c) => ({ date: c.date, value: c.discipline_score })),
-    workout_score_proxy: sorted.map((c) => ({ date: c.date, value: workoutPoints(c.workout_status) })),
-    nutrition_score_proxy: sorted.map((c) => ({ date: c.date, value: nutritionPoints(c.nutrition_status) })),
-    sleep_score_proxy: sorted.map((c) => ({ date: c.date, value: sleepPoints(c.sleep_status) })),
+    discipline_scores: sorted.map((c) => ({ date: c.date, value: clamp100(c.discipline_score) })),
+    workout_score_proxy: sorted.map((c) => ({ date: c.date, value: workoutTo100(c.workout_status) })),
+    nutrition_score_proxy: sorted.map((c) => ({ date: c.date, value: nutritionTo100(c.nutrition_status) })),
+    sleep_score_proxy: sorted.map((c) => ({ date: c.date, value: sleepTo100(c.sleep_status) })),
     streak_progress,
   };
 }

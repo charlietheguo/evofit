@@ -4,6 +4,8 @@ import { companionMetricsFromStats } from "../companion/metrics";
 import { CompanionEvolutionFrame } from "../components/CompanionEvolutionFrame";
 import { useI18n } from "../i18n/I18nProvider";
 import type { CheckInResultState } from "../types";
+import { companionDisplayName, sanitizeCompanionNickname } from "../companion/displayName";
+import { useAuth } from "../context/AuthContext";
 
 function CoachDetailCard({ d }: { d: NonNullable<CheckInResultState["coach_detail"]> }) {
   return (
@@ -19,6 +21,7 @@ function CoachDetailCard({ d }: { d: NonNullable<CheckInResultState["coach_detai
 
 export default function Result() {
   const { t } = useI18n();
+  const { user } = useAuth();
   const location = useLocation();
   const state = location.state as CheckInResultState | undefined;
 
@@ -27,6 +30,11 @@ export default function Result() {
   }
 
   const companionId = state.companion_id ?? "blob";
+  const buddyTitle =
+    sanitizeCompanionNickname(state.companion_nickname) ??
+    (user && user.companion_id === companionId
+      ? companionDisplayName(user, (id) => t(`companion.name.${id}`))
+      : t(`companion.name.${companionId}`));
   const metrics = companionMetricsFromStats({
     avatar_strength: typeof state.avatar_strength === "number" ? state.avatar_strength : 0,
     avatar_health: typeof state.avatar_health === "number" ? state.avatar_health : 0,
@@ -45,7 +53,10 @@ export default function Result() {
       </div>
 
       <div className="card">
-        <h2 style={{ color: "var(--text)" }}>{t("result.companionTitle")}</h2>
+        <h2 style={{ color: "var(--text)" }}>{buddyTitle}</h2>
+        <p className="subtle" style={{ marginTop: 4, marginBottom: 12 }}>
+          {t("result.companionTitle")}
+        </p>
         <div className="companion-arena companion-arena--result">
           <CompanionEvolutionFrame user={{ avatar_level: metrics.level }}>
             <AvatarCompanion companionId={companionId} metrics={metrics} celebrate size="lg" />

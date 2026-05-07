@@ -1,5 +1,11 @@
 import { isProCompanion, isStarterCompanion } from "../companion/catalog";
+import { sanitizeCompanionNickname } from "../companion/displayName";
+import { clearAnalyticsEvents } from "./analytics";
+import { clearFeedback } from "./feedbackStore";
+import { removeFeedbackForUser } from "./feedbackStore";
+import { isValidEmailAddress } from "./emailValidation";
 import { levelFromTotalExp } from "./levelCurve";
+import { removeAllTemplatesForUser } from "./templatesStore";
 import type { CompanionId, DailyActionLog, DailyActionType, DailyCheckin, User } from "../types";
 import { COMPANION_IDS } from "../types";
 import { effectivePlan, isPro } from "./plan";
@@ -8,6 +14,18 @@ const USERS = "fitquest_users";
 const SESSION = "fitquest_session";
 const CHECKINS = "fitquest_checkins";
 const ACTION_LOGS = "fitquest_action_logs";
+/** Same key as `templatesStore` — cleared with account wipe. */
+const USER_TEMPLATES = "fitquest_user_templates";
+const DEV_PLAN_OVERRIDE = "fitquest_dev_plan_override";
+const RETURN_NEXT_DAY_PREFIX = "evofit_return_next_day_";
+
+function removeReturnNextDayKeysForUser(userId: string) {
+  const prefix = `${RETURN_NEXT_DAY_PREFIX}${userId}_`;
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (key?.startsWith(prefix)) localStorage.removeItem(key);
+  }
+}
 
 export type Session = { userId: string };
 
@@ -39,7 +57,7 @@ export function normalizeUser(raw: User): User {
       ? raw.subscription_status
       : "inactive";
   const email =
-    typeof raw.email === "string" && raw.email.length > 0 ? raw.email.trim() : null;
+    typeof raw.email === "string" && raw.email.length > 0 ? raw.email.trim().toLowerCase() : null;
   const avatar_strength = typeof raw.avatar_strength === "number" ? raw.avatar_strength : 0;
   const avatar_health = typeof raw.avatar_health === "number" ? raw.avatar_health : 0;
   const avatar_recovery = typeof raw.avatar_recovery === "number" ? raw.avatar_recovery : 0;
@@ -68,6 +86,7 @@ export function normalizeUser(raw: User): User {
     typeof raw.best_streak === "number" ? Math.max(0, Math.floor(raw.best_streak)) : raw.streak_count;
   const created_at =
     typeof raw.created_at === "string" && raw.created_at.length > 0 ? raw.created_at : joined_at;
+  const companion_nickname = sanitizeCompanionNickname((raw as User).companion_nickname);
 
   return {
     ...raw,
@@ -87,6 +106,7 @@ export function normalizeUser(raw: User): User {
     avatar_recovery,
     consistency_rank,
     companion_id,
+    companion_nickname,
   };
 }
 
@@ -207,16 +227,34 @@ export function findUserByDisplayName(name: string): User | null {
   return null;
 }
 
+export function findUserByEmail(email: string): User | null {
+  const n = email.trim().toLowerCase();
+  if (!n) return null;
+  const users = loadUsers();
+  for (const u of Object.values(users)) {
+    const ue = u.email?.trim().toLowerCase();
+    if (ue && ue === n) return u;
+  }
+  return null;
+}
+
 export function createUser(
   display_name: string,
-  email: string | null = null,
+  email: string,
   starter_companion: CompanionId = "blob",
 ): User {
   const cid: CompanionId = isStarterCompanion(starter_companion) ? starter_companion : "blob";
+  const em = email.trim().toLowerCase();
+  if (!isValidEmailAddress(em)) {
+    throw new Error("createUser: invalid email");
+  }
+  if (findUserByEmail(em)) {
+    throw new Error("createUser: email taken");
+  }
   const user: User = {
     id: crypto.randomUUID(),
     display_name: display_name.trim() || "Athlete",
-    email: email?.trim() || null,
+    email: em,
     plan: "free",
     subscription_status: "inactive",
     created_at: new Date().toISOString(),
@@ -233,6 +271,7 @@ export function createUser(
     avatar_recovery: 0,
     consistency_rank: "Beginner",
     companion_id: cid,
+    companion_nickname: null,
     friend_ids: [],
     joined_at: new Date().toISOString(),
   };
@@ -242,6 +281,26 @@ export function createUser(
 
 export function logout() {
   saveSession(null);
+}
+
+/**
+ * Deletes every local profile, session, check-ins, action logs, user templates,
+ * dev plan override, queued analytics / feedback, and per-user return-day flags.
+ * Does not remove UI locale (`fitquest_locale`).
+ */
+export function clearAllAccountAndProgressData() {
+  localStorage.removeItem(USERS);
+  localStorage.removeItem(SESSION);
+  localStorage.removeItem(CHECKINS);
+  localStorage.removeItem(ACTION_LOGS);
+  localStorage.removeItem(USER_TEMPLATES);
+  localStorage.removeItem(DEV_PLAN_OVERRIDE);
+  clearAnalyticsEvents();
+  clearFeedback();
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(RETURN_NEXT_DAY_PREFIX)) localStorage.removeItem(key);
+  }
 }
 
 export type AddFriendErrorCode = "empty" | "session" | "not_found" | "self" | "duplicate";
@@ -311,4 +370,40 @@ export function removeFriend(currentUserId: string, friendUserId: string): User 
 export function listUsersByIds(ids: string[]): User[] {
   const users = loadUsers();
   return ids.map((id) => users[id]).filter(Boolean) as User[];
+}
+
+/**
+ * Removes one local profile and associated check-ins, action logs, templates,
+ * feedback rows, friend links, and analytics “return next day” keys for that user.
+ */
+export function purgeLocalUserAccount(targetUserId: string): boolean {
+  const users = { ...loadUsers() };
+  if (!users[targetUserId]) return false;
+
+  delete users[targetUserId];
+  for (const id of Object.keys(users)) {
+    const u = users[id];
+    if (u.friend_ids.includes(targetUserId)) {
+      users[id] = normalizeUser({
+        ...u,
+        friend_ids: u.friend_ids.filter((fid) => fid !== targetUserId),
+      });
+    }
+  }
+  saveUsers(users);
+
+  writeJson(
+    CHECKINS,
+    loadCheckins().filter((c) => c.userId !== targetUserId),
+  );
+  writeJson(
+    ACTION_LOGS,
+    loadActionLogs().filter((l) => l.userId !== targetUserId),
+  );
+
+  removeAllTemplatesForUser(targetUserId);
+  removeFeedbackForUser(targetUserId);
+  removeReturnNextDayKeysForUser(targetUserId);
+
+  return true;
 }

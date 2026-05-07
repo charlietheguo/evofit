@@ -21,7 +21,7 @@ import { trackEvent } from "../lib/analytics";
 type AuthContextValue = {
   user: User | null;
   refresh: () => void;
-  register: (displayName: string, email: string | null, starterCompanion: CompanionId) => void;
+  register: (displayName: string, email: string, starterCompanion: CompanionId) => void;
   login: (displayName: string) => { ok: true } | { ok: false; code: "not_found" };
   logout: () => void;
   saveUser: (u: User) => void;
@@ -47,14 +47,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(readUserFromSession());
   }, []);
 
-  const register = useCallback((displayName: string, email: string | null, starterCompanion: CompanionId) => {
+  const register = useCallback((displayName: string, email: string, starterCompanion: CompanionId) => {
     const u = createUser(displayName, email, starterCompanion);
     saveSession({ userId: u.id });
     setUser(u);
     trackEvent("user_signed_up", {
       user_id: u.id,
       display_name: u.display_name,
-      has_email: Boolean(u.email),
+      has_email: true,
       companion_id: u.companion_id,
     });
   }, []);

@@ -10,6 +10,7 @@ import { useI18n } from "../i18n/I18nProvider";
 import { isYesterday, todayLocal } from "../lib/dates";
 import { trackReturnNextDay } from "../lib/analytics";
 import { calculateCurrentLevelProgress, updateCompanionStage } from "../lib/mvpProgression";
+import { companionDisplayName } from "../companion/displayName";
 
 export default function Home() {
   const { user, logout } = useAuth();
@@ -35,7 +36,7 @@ export default function Home() {
       <div className="header-row">
         <div>
           <h1>{t("home.greeting", { name: me.display_name })}</h1>
-          <p className="subtle">{t("home.subtitle", { plan: t("home.planFree") })}</p>
+          <p className="subtle">{t("home.subtitle")}</p>
         </div>
         <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
           <Link to="/account" className="btn btn-ghost" style={{ width: "auto", padding: "10px 12px", fontSize: "0.85rem" }}>
@@ -56,7 +57,7 @@ export default function Home() {
       </div>
 
       <div className="card">
-        <h2>{t("companion.cardTitle")}</h2>
+        <h2>{companionDisplayName(me, (id) => t(`companion.name.${id}`))}</h2>
         <p className="subtle" style={{ marginBottom: 12 }}>
           {t("companion.cardHelp")}
         </p>

@@ -5,26 +5,18 @@ import { ProUpgradePrompt } from "../components/ProUpgradePrompt";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nProvider";
 import { isPro } from "../lib/plan";
+import { trendInsightKey, type TrendSeriesId } from "../lib/trendInsights";
 import { buildTrends, type TrendPoint } from "../lib/trends";
 import { checkinsForUser } from "../lib/storage";
 
 const VB_W = 320;
 const VB_H = 128;
-const PAD_L = 36;
+const PAD_L = 40;
 const PAD_R = 8;
 const PAD_T = 16;
 const PAD_B = 38;
 
-/** Y-axis tick values for domain [0, maxVal] (chart scales to data max). */
-function yTickValues(maxVal: number): number[] {
-  const hi = Math.max(1, Math.ceil(maxVal));
-  if (hi <= 6) {
-    return Array.from({ length: hi + 1 }, (_, i) => i);
-  }
-  const mid = Math.round(hi / 2);
-  const ticks = [0, mid, hi].filter((v, i, a) => a.indexOf(v) === i);
-  return ticks.sort((a, b) => a - b);
-}
+const Y_TICKS_100 = [0, 25, 50, 75, 100];
 
 function formatAxisDate(iso: string, locale: string): string {
   const [y, m, d] = iso.split("-").map(Number);
@@ -34,7 +26,15 @@ function formatAxisDate(iso: string, locale: string): string {
   return dt.toLocaleDateString(loc, { month: "short", day: "numeric" });
 }
 
-function TrendLineChart({ label, points }: { label: string; points: TrendPoint[] }) {
+function TrendLineChart({
+  label,
+  points,
+  seriesId,
+}: {
+  label: string;
+  points: TrendPoint[];
+  seriesId: TrendSeriesId;
+}) {
   const { t, locale } = useI18n();
   if (!points.length) {
     return (
@@ -47,18 +47,22 @@ function TrendLineChart({ label, points }: { label: string; points: TrendPoint[]
     );
   }
 
-  const maxVal = Math.max(...points.map((p) => p.value), 1);
+  const domain = 100;
   const plotW = VB_W - PAD_L - PAD_R;
   const plotH = VB_H - PAD_T - PAD_B;
   const n = points.length;
-  const yTicks = yTickValues(maxVal);
+  const yTicks = Y_TICKS_100;
 
-  const yForValue = (v: number) => PAD_T + plotH - (v / maxVal) * plotH;
+  const yForValue = (v: number) => {
+    const clamped = Math.max(0, Math.min(domain, v));
+    return PAD_T + plotH - (clamped / domain) * plotH;
+  };
 
   const coords = points.map((p, i) => {
     const x =
       n <= 1 ? PAD_L + plotW / 2 : PAD_L + (i / (n - 1)) * plotW;
-    const yNorm = p.value / maxVal;
+    const clamped = Math.max(0, Math.min(domain, p.value));
+    const yNorm = clamped / domain;
     const y = PAD_T + plotH - yNorm * plotH;
     return { x, y, ...p };
   });
@@ -70,7 +74,8 @@ function TrendLineChart({ label, points }: { label: string; points: TrendPoint[]
 
   const labelEvery = n > 8 ? 2 : 1;
 
-  const ariaPoints = points.map((p) => `${p.date}: ${p.value}`).join("; ");
+  const insight = trendInsightKey(seriesId, points);
+  const ariaPoints = points.map((p) => `${p.date}: ${p.value}%`).join("; ");
 
   return (
     <div className="trend-block">
@@ -108,7 +113,7 @@ function TrendLineChart({ label, points }: { label: string; points: TrendPoint[]
                 textAnchor="end"
                 dominantBaseline="middle"
               >
-                {tick}
+                {tick}%
               </text>
             );
           })}
@@ -126,7 +131,7 @@ function TrendLineChart({ label, points }: { label: string; points: TrendPoint[]
           {coords.map((c, i) => (
             <g key={`pt-${i}-${c.date}`}>
               <circle cx={c.x} cy={c.y} r={4} className="trend-line__dot" />
-              <title>{`${c.date}: ${c.value}`}</title>
+              <title>{`${c.date}: ${c.value}%`}</title>
             </g>
           ))}
           {coords.map((c, i) => {
@@ -151,8 +156,8 @@ function TrendLineChart({ label, points }: { label: string; points: TrendPoint[]
           })}
         </svg>
       </div>
-      <p className="subtle" style={{ margin: "8px 0 0", fontSize: "0.78rem" }}>
-        {t("trends.sparkHint", { n: points.length })}
+      <p className="trend-block__insight subtle" style={{ margin: "10px 0 0", fontSize: "0.82rem", lineHeight: 1.45 }}>
+        {t(insight.key, insight.vars)}
       </p>
     </div>
   );
@@ -192,23 +197,39 @@ export default function Trends() {
         <>
           <div className="card chart-placeholder">
             <h2 style={{ color: "var(--text)" }}>{t("trends.discipline")}</h2>
-            <TrendLineChart label={t("trends.labelScore")} points={trends?.discipline_scores ?? []} />
+            <TrendLineChart
+              seriesId="discipline"
+              label={t("trends.labelScore")}
+              points={trends?.discipline_scores ?? []}
+            />
           </div>
           <div className="card chart-placeholder">
             <h2 style={{ color: "var(--text)" }}>{t("trends.workout")}</h2>
-            <TrendLineChart label={t("trends.labelTraining")} points={trends?.workout_score_proxy ?? []} />
+            <TrendLineChart
+              seriesId="workout"
+              label={t("trends.labelTraining")}
+              points={trends?.workout_score_proxy ?? []}
+            />
           </div>
           <div className="card chart-placeholder">
             <h2 style={{ color: "var(--text)" }}>{t("trends.nutrition")}</h2>
-            <TrendLineChart label={t("trends.labelNutrition")} points={trends?.nutrition_score_proxy ?? []} />
+            <TrendLineChart
+              seriesId="nutrition"
+              label={t("trends.labelNutrition")}
+              points={trends?.nutrition_score_proxy ?? []}
+            />
           </div>
           <div className="card chart-placeholder">
             <h2 style={{ color: "var(--text)" }}>{t("trends.sleep")}</h2>
-            <TrendLineChart label={t("trends.labelSleep")} points={trends?.sleep_score_proxy ?? []} />
+            <TrendLineChart seriesId="sleep" label={t("trends.labelSleep")} points={trends?.sleep_score_proxy ?? []} />
           </div>
           <div className="card chart-placeholder">
             <h2 style={{ color: "var(--text)" }}>{t("trends.streak")}</h2>
-            <TrendLineChart label={t("trends.labelStreak")} points={trends?.streak_progress ?? []} />
+            <TrendLineChart
+              seriesId="streak"
+              label={t("trends.labelStreak")}
+              points={trends?.streak_progress ?? []}
+            />
           </div>
         </>
       )}

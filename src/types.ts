@@ -56,6 +56,8 @@ export type User = {
   avatar_recovery: number;
   consistency_rank: string;
   companion_id: CompanionId;
+  /** Optional custom name for the training companion (falls back to catalog name). */
+  companion_nickname: string | null;
   friend_ids: string[];
   joined_at: string;
 };
@@ -99,6 +101,7 @@ export type CheckInResultState = {
   avatar_health: number;
   avatar_recovery: number;
   companion_id: CompanionId;
+  companion_nickname?: string | null;
   growth?: CompanionGrowth;
   ai_summary: string;
   coach_detail?: CoachDetail;

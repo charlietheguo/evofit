@@ -11,6 +11,7 @@ import {
   calculateMinorVisualUpgrade,
   calculateNextEvolutionLevel,
 } from "../lib/mvpProgression";
+import { companionDisplayName } from "../companion/displayName";
 
 export default function CompanionGrowth() {
   const { user } = useAuth();
@@ -32,6 +33,9 @@ export default function CompanionGrowth() {
       </div>
 
       <div className="card">
+        <h2 style={{ color: "var(--text)", marginTop: 0, marginBottom: 12 }}>
+          {companionDisplayName(user, (id) => t(`companion.name.${id}`))}
+        </h2>
         <div className="companion-arena">
           <CompanionEvolutionFrame user={user}>
             <AvatarCompanion

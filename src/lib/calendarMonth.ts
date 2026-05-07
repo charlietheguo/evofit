@@ -55,3 +55,17 @@ export function isDateInFuture(date: string, today: string): boolean {
 export function isBeforeJoinDate(date: string, joinDate: string): boolean {
   return compareIsoDate(date, joinDate) < 0;
 }
+
+/**
+ * Map 0–100 discipline score to calendar color bands (product-defined tiers).
+ * low 0–50 · mid 51–70 · high 71–90 · very-high 91–100
+ */
+export function calendarDisciplineScoreTier(
+  score: number,
+): "low" | "mid" | "high" | "very-high" {
+  const s = Number.isFinite(score) ? Math.max(0, Math.min(100, Math.round(score))) : 0;
+  if (s >= 91) return "very-high";
+  if (s >= 71) return "high";
+  if (s >= 51) return "mid";
+  return "low";
+}

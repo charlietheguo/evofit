@@ -2,6 +2,21 @@ import type { PlanId, User } from "../types";
 
 const DEV_PLAN_KEY = "fitquest_dev_plan_override";
 
+/**
+ * Beta / pre-launch: treat every account as Pro for feature gates (trends, weekly report,
+ * templates, companion rules). Dev override (`fitquest_dev_plan_override` in localStorage)
+ * still wins so you can force `free` to test paywalls.
+ *
+ * For production after launch, set `VITE_UNLOCK_ALL_PRO=false` in the build environment
+ * (e.g. Vercel), or flip the fallback below to `false`.
+ */
+export function allProFeaturesUnlocked(): boolean {
+  const v = import.meta.env.VITE_UNLOCK_ALL_PRO;
+  if (v === "false" || v === "0") return false;
+  if (v === "true" || v === "1") return true;
+  return true;
+}
+
 export function storedPlan(user: User): PlanId {
   return user.plan === "pro" ? "pro" : "free";
 }
@@ -13,6 +28,7 @@ export function effectivePlan(user: User): PlanId {
   } catch {
     /* ignore */
   }
+  if (allProFeaturesUnlocked()) return "pro";
   return storedPlan(user);
 }
 

@@ -4,6 +4,7 @@ import { AppShellWithNav } from "../components/AppShellWithNav";
 import { CompanionAvatarChip } from "../components/CompanionAvatarChip";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nProvider";
+import { companionDisplayName } from "../companion/displayName";
 import { buildWeeklyDisciplineSignals } from "../lib/discipline";
 import { addDaysLocal, startOfWeekMonday, todayLocal } from "../lib/dates";
 import type { AddFriendErrorCode } from "../lib/storage";
@@ -111,9 +112,6 @@ export default function Friends() {
       </div>
 
       <div className="card">
-        <p className="subtle" style={{ marginTop: 0 }}>
-          {t("friends.intro")}
-        </p>
         <button type="button" className="btn btn-ghost" onClick={onShareProgress}>
           {t("friends.shareBtn")}
         </button>
@@ -162,7 +160,10 @@ export default function Friends() {
               const checkedIn = f.last_checkin_date === today;
               return (
                 <li key={f.id} className="friend-row">
-                  <CompanionAvatarChip user={f} label={f.display_name} />
+                  <CompanionAvatarChip
+                    user={f}
+                    label={`${f.display_name} · ${companionDisplayName(f, (id) => t(`companion.name.${id}`))}`}
+                  />
                   <div className="friend-row__body">
                     <div className="friend-row__name">{f.display_name}</div>
                     <div className="friend-row__meta">

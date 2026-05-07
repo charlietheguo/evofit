@@ -28,3 +28,27 @@ export function buildRankedList(
     checked_in_today: user.last_checkin_date === today,
   }));
 }
+
+/** Top `limit` profiles: level first, then streak, then EXP (local demo “global” board). */
+export function buildGlobalRankedList(
+  members: User[],
+  today: string,
+  checkinCountByUserId: Record<string, number>,
+  limit = 50,
+): RankedProfile[] {
+  const sorted = [...members]
+    .sort((a, b) => {
+      if (b.avatar_level !== a.avatar_level) return b.avatar_level - a.avatar_level;
+      if (b.streak_count !== a.streak_count) return b.streak_count - a.streak_count;
+      if (b.avatar_exp !== a.avatar_exp) return b.avatar_exp - a.avatar_exp;
+      return new Date(a.joined_at).getTime() - new Date(b.joined_at).getTime();
+    })
+    .slice(0, limit);
+
+  return sorted.map((user, i) => ({
+    rank: i + 1,
+    user,
+    total_checkins: checkinCountByUserId[user.id] ?? 0,
+    checked_in_today: user.last_checkin_date === today,
+  }));
+}

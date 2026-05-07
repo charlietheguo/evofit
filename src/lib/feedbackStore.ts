@@ -27,3 +27,8 @@ export function appendFeedback(item: BetaFeedback) {
 export function clearFeedback() {
   localStorage.removeItem(FEEDBACK_KEY);
 }
+
+export function removeFeedbackForUser(userId: string) {
+  const list = readFeedback().filter((f) => f.userId !== userId);
+  localStorage.setItem(FEEDBACK_KEY, JSON.stringify(list.slice(-500)));
+}

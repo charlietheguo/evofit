@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nProvider";
 import {
   buildMonthGrid,
+  calendarDisciplineScoreTier,
   isBeforeJoinDate,
   isDateInFuture,
   joinDateLocal,
@@ -127,21 +128,30 @@ export default function CalendarPage() {
                   : t("calendar.stateMissed");
 
             const scoreHint =
-              checked && row
-                ? ` · ${t("calendar.scoreTooltip", { n: row.discipline_score })}`
-                : "";
+              checked && row ? ` · ${t("calendar.xpReward", { n: row.discipline_score })}` : "";
+            const xpTier = checked && row ? calendarDisciplineScoreTier(row.discipline_score) : undefined;
 
             return (
               <div
                 key={date}
-                role="gridcell"
                 className={`calendar-cell ${stateClass}${isToday ? " calendar-cell--today" : ""}`}
+                role="gridcell"
+                data-xp-tier={xpTier}
                 title={`${date} — ${label}${scoreHint}`}
+                aria-label={
+                  isToday
+                    ? `${t("calendar.srToday")}, ${t("calendar.dayCode", { day: dayOfMonth })}, ${date}, ${label}${scoreHint}`
+                    : undefined
+                }
               >
-                <span className="calendar-cell__num">{dayOfMonth}</span>
+                <span className="calendar-cell__day">{t("calendar.dayCode", { day: dayOfMonth })}</span>
                 {checked && row ? (
-                  <span className="calendar-cell__score" aria-hidden>
-                    {row.discipline_score}
+                  <span
+                    className={`calendar-cell__xp calendar-cell__xp--${calendarDisciplineScoreTier(
+                      row.discipline_score,
+                    )}`}
+                  >
+                    {t("calendar.xpReward", { n: row.discipline_score })}
                   </span>
                 ) : null}
               </div>
@@ -158,13 +168,9 @@ export default function CalendarPage() {
             <span className="calendar-legend__sw calendar-legend__sw--missed" aria-hidden />
             {t("calendar.legendMissed")}
           </li>
-          <li>
+          <li className="calendar-legend__item--future">
             <span className="calendar-legend__sw calendar-legend__sw--future" aria-hidden />
             {t("calendar.legendFuture")}
-          </li>
-          <li>
-            <span className="calendar-legend__sw calendar-legend__sw--na" aria-hidden />
-            {t("calendar.legendBefore")}
           </li>
         </ul>
 
